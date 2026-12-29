@@ -15,7 +15,7 @@ PWA instalable para capturar ideas musicales (o cualquier idea) y organizarlas p
 
 - **Ideas**: captura rápida, búsqueda, filtros por estado, raíces y etiquetas, y botón `+` en cada tarjeta para añadir una hija.
 - **Mapa**: el mismo contenido como esquema contraíble, con líneas de conexión y vínculos laterales punteados.
-- **Datos**: exportar/importar JSON, cargar un ejemplo musical y vaciar los apuntes.
+- **Datos**: exportar/importar JSON, sincronización bajo petición con el PC (Tailscale), cargar un ejemplo musical y vaciar los apuntes.
 
 Todo se guarda automáticamente en `localStorage` del dispositivo. No hay backend ni dependencias externas: funciona 100% offline tras la primera carga.
 
@@ -26,6 +26,7 @@ Todo se guarda automáticamente en `localStorage` del dispositivo. No hay backen
 - `sw.js`: service worker para caché/offline.
 - `icons/`: iconos para Android e iOS.
 - `.nojekyll`: para publicar en GitHub Pages sin procesamiento de Jekyll.
+- `sync_server.py` + `*.bat` + `LEER-SYNC.md`: sincronización opcional móvil ↔ PC por Tailscale, solo cuando se solicita. `apuntes-sync/` y `sync-config.json` se ignoran en `.gitignore`.
 
 ## Ejecutar localmente
 

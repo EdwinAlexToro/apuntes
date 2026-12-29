@@ -219,6 +219,10 @@ main{
 .stat small{font-size:11px}
 .actions{display:grid;gap:8px}
 .actions .btn{justify-content:flex-start}
+.sync-status{font-size:12px;color:var(--mute);min-height:18px}
+.sync-status.ok{color:#4ec9b0}
+.sync-status.warn{color:#dcdcaa}
+.sync-status.err{color:var(--danger)}
 
 /* Ficha / bottom sheet */
 .sheet-backdrop{
@@ -356,6 +360,17 @@ main{
       <small>Al importar se reemplazan los apuntes actuales; conviene exportar antes una copia.</small>
     </div>
     <div class="panel">
+      <h2>Sincronización</h2>
+      <p>Solo se sincroniza cuando lo pides aquí o desde el PC. Si el servidor no está disponible, sigues trabajando sin conexión.</p>
+      <div class="actions">
+        <button id="btn-sync" class="btn primary">Sincronizar ahora</button>
+        <div id="sync-status" class="sync-status">Sin configurar</div>
+      </div>
+      <label class="field"><span>Dirección del servidor</span><input id="sync-url" type="url" placeholder="https://mi-pc.tailXXXX.ts.net/" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>PIN</span><input id="sync-pin" type="password" placeholder="PIN del PC" autocomplete="off" spellcheck="false"></label>
+      <small>La dirección y el PIN se guardan solo en este dispositivo y no viajan en el JSON exportado.</small>
+    </div>
+    <div class="panel">
       <h2>Cómo usarla</h2>
       <p><strong>Ideas</strong> es la bandeja y la lista: capturas rápido, sin decidir dónde va cada cosa.</p>
       <p><strong>Mapa</strong> muestra las mismas ideas como esquema: cada idea puede colgar de otra («cuelga de») y además estar «relacionada con» ideas de otras ramas, sin duplicarse.</p>
@@ -444,11 +459,11 @@ function fmtDate(ms){
 }
 const footHTML=x=>`<div class="meta-foot"><span class="m-date">${fmtDate(x.created)}</span> · <span class="m-views" title="Veces abierta">${x.views||0}</span></div>`;
 
-let data={version:1,ideas:{}};
-const ui={tab:'ideas',filter:'all',tag:'',query:'',editId:null,mode:'read',saveTimer:null,toastTimer:null};
+let data={version:1,ideas:{},deleted:{}};
+const ui={tab:'ideas',filter:'all',tag:'',query:'',editId:null,mode:'read',saveTimer:null,toastTimer:null,syncing:false};
 
 function normalize(raw){
-  const out={version:1,ideas:{}},parents={};
+  const out={version:1,ideas:{},deleted:{}},parents={};
   const src=raw&&raw.ideas&&typeof raw.ideas==='object'?raw.ideas:raw;
   if(!src||typeof src!=='object')return out;
   for(const [k,v] of Object.entries(src)){
@@ -481,6 +496,12 @@ function normalize(raw){
       if(!cyclic)out.ideas[id].parent=p;
     }
     out.ideas[id].related=[...new Set(out.ideas[id].related.filter(x=>out.ideas[x]&&x!==id&&x!==out.ideas[id].parent))];
+  }
+  if(raw&&raw.deleted&&typeof raw.deleted==='object'){
+    for(const [k,v] of Object.entries(raw.deleted)){
+      const t=Number(v);
+      if(k&&Number.isFinite(t)&&t>0)out.deleted[k]=t;
+    }
   }
   return out;
 }
@@ -756,6 +777,83 @@ function importJSON(file){
   r.readAsText(file);
 }
 
+/* ---------- Sincronización bajo petición (Tailscale) ---------- */
+const SYNC_KEY='apuntes-sync-cfg';
+function loadSyncCfg(){
+  let cfg={};
+  try{cfg=JSON.parse(localStorage.getItem(SYNC_KEY)||'{}')||{};}catch(e){}
+  return {url:typeof cfg.url==='string'?cfg.url.trim():'',pin:typeof cfg.pin==='string'?cfg.pin.trim():''};
+}
+let syncCfg=loadSyncCfg();
+function saveSyncCfg(){
+  try{localStorage.setItem(SYNC_KEY,JSON.stringify(syncCfg));}catch(e){}
+}
+function syncStatus(msg,cls=''){
+  const el=$('#sync-status');el.textContent=msg;el.className='sync-status'+(cls?' '+cls:'');
+}
+async function api(path,method='GET',body){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6000);
+  try{
+    const r=await fetch(syncCfg.url.replace(/\/+$/,'')+path,{
+      method,cache:'no-store',signal:ctl.signal,
+      headers:{'X-PIN':syncCfg.pin,...(body?{'Content-Type':'application/json'}:{})},
+      body:body?JSON.stringify(body):undefined
+    });
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return await r.json();
+  }finally{clearTimeout(timer);}
+}
+function mergeData(local,remote){
+  const l=normalize(local),r=normalize(remote),ideas={...r.ideas};
+  for(const [id,x] of Object.entries(l.ideas)){
+    const y=ideas[id];
+    if(!y||x.updated>y.updated)ideas[id]=x;
+  }
+  const deleted={...r.deleted};
+  for(const [id,t] of Object.entries(l.deleted))deleted[id]=Math.max(deleted[id]||0,t);
+  for(const [id,t] of Object.entries(deleted))if(ideas[id]&&ideas[id].updated<=t)delete ideas[id];
+  return normalize({version:1,ideas,deleted});
+}
+async function doSync(manual=false){
+  if(!syncCfg.url||!syncCfg.pin){syncStatus('Configura dirección y PIN','warn');if(manual)toast('Configura el servidor y el PIN en Datos');return;}
+  if(ui.syncing)return;
+  ui.syncing=true;syncStatus('Sincronizando…');$('#btn-sync').disabled=true;
+  try{
+    await api('/api/estado');
+    const remote=await api('/api/apuntes');
+    const merged=mergeData(data,remote);
+    await api('/api/apuntes','PUT',merged);
+    data=merged;save();render();
+    const h=new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+    syncStatus('Sincronizado · '+h,'ok');
+    if(manual)toast('Sincronizado con el PC');
+  }catch(e){
+    syncStatus('Servidor no disponible','err');
+    if(manual)toast('No se pudo sincronizar con el PC');
+  }finally{
+    ui.syncing=false;$('#btn-sync').disabled=false;
+  }
+}
+async function checkRequest(){
+  if(!syncCfg.url||!syncCfg.pin||ui.syncing)return;
+  try{
+    const st=await api('/api/estado');
+    if(st.pedido)await doSync(false);
+  }catch(e){}
+}
+function initSync(){
+  $('#sync-url').value=syncCfg.url;
+  $('#sync-pin').value=syncCfg.pin;
+  syncStatus(syncCfg.url&&syncCfg.pin?'Lista para sincronizar':'Sin configurar',syncCfg.url&&syncCfg.pin?'':'warn');
+  $('#sync-url').addEventListener('input',e=>{syncCfg.url=e.target.value.trim();saveSyncCfg();});
+  $('#sync-pin').addEventListener('input',e=>{syncCfg.pin=e.target.value.trim();saveSyncCfg();});
+  $('#btn-sync').addEventListener('click',()=>doSync(true));
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkRequest();});
+  window.addEventListener('online',checkRequest);
+  setInterval(()=>{if(document.visibilityState==='visible')checkRequest();},12000);
+  checkRequest();
+}
+
 /* ---------- Eventos ---------- */
 $('#quick-add').addEventListener('click',addQuick);
 $('#quick').addEventListener('keydown',e=>{if(e.key==='Enter')addQuick();});
@@ -763,7 +861,7 @@ $('#search').addEventListener('input',e=>{ui.query=e.target.value;renderIdeas();
 $('#btn-sample').addEventListener('click',sample);
 $('#btn-blank').addEventListener('click',()=>{markWelcomeSeen();render();$('#quick').focus();});
 $('#btn-sample2').addEventListener('click',()=>{if(all().length&&!confirm('Esto añadirá el ejemplo musical a tus ideas actuales. ¿Continuar?'))return;sample();});
-$('#btn-clear').addEventListener('click',()=>{if(confirm('¿Eliminar TODOS los apuntes de este dispositivo? No se puede deshacer.')){data={version:1,ideas:{}};save();render();toast('Apuntes vaciados');}});
+$('#btn-clear').addEventListener('click',()=>{if(confirm('¿Eliminar TODOS los apuntes de este dispositivo? No se puede deshacer (el PC conservará su copia hasta una importación).')){data={version:1,ideas:{},deleted:{}};save();render();toast('Apuntes vaciados');}});
 $('#btn-export').addEventListener('click',exportJSON);
 $('#btn-import').addEventListener('click',()=>$('#file-import').click());
 $('#file-import').addEventListener('change',e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value='';});
@@ -818,10 +916,11 @@ $('#f-delete').addEventListener('click',()=>{
   const p=x.parent||null;
   childrenOf(id).forEach(c=>{c.parent=p;});
   all().forEach(o=>{o.related=o.related.filter(r=>r!==id);});
-  delete data.ideas[id];ui.editId=null;$('#sheet').hidden=true;save();render();toast('Idea eliminada');
+  delete data.ideas[id];data.deleted[id]=now();ui.editId=null;$('#sheet').hidden=true;save();render();toast('Idea eliminada');
 });
 
 loadOrInit();
+initSync();
 render();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});

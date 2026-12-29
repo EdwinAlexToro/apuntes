@@ -1,5 +1,5 @@
 // Sube el número de versión cuando cambies archivos
-const CACHE_NAME = 'apuntes-v4';
+const CACHE_NAME = 'apuntes-v5';
 const PRECACHE = [
   './',
   './index.html',
@@ -27,6 +27,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  // Las llamadas a la API de sincronización nunca se cachean
+  if (url.pathname.indexOf('/api/') !== -1) return;
 
   // Navegación: primero la red, sin conexión se sirve la app guardada
   if (event.request.mode === 'navigate') {
