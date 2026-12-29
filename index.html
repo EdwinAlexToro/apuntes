@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apuntes</title>
+<meta name="description" content="Libreta de ideas musicales y mapas mentales progresivos, instalable y sin conexión.">
+<meta name="theme-color" content="#d97757">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apuntes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#16181c; --card:#1e2127; --card-2:#252930; --ink:#eceae4; --mute:#a2a09a;
+  --line:#32363e; --acc:#d97757; --on:#191512; --danger:#e27878;
+  --clay:#d97757; --mineral:#629987; --plum:#827dbd; --amber:#d8a24a; --sky:#6ba8c9; --stone:#9a9a94;
+  --radius:12px; --tap:42px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+body{
+  font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));
+  min-height:100dvh;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+
+.topbar{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:11px;
+  padding:10px 16px;background:rgba(22,24,28,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:30px;height:30px;flex:none}
+.brand h1{font-size:18px;font-weight:650;letter-spacing:-.02em}
+.brand p{font-size:12px;color:var(--mute)}
+main{max-width:700px;margin:0 auto;padding:14px 14px 28px;display:grid;gap:14px}
+
+.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(3,1fr);
+  background:rgba(22,24,28,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.tabs button{
+  border:0;background:transparent;color:var(--mute);padding:10px 4px 9px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;
+  min-height:56px;
+}
+.tabs button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-selected="true"]{color:var(--acc)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:var(--tap);padding:8px 14px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);font-weight:550;
+}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:650}
+.btn.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:13px;border-radius:8px}
+.icon-btn{
+  width:34px;height:34px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);border-radius:9px;background:var(--card-2);font-size:18px;line-height:1;
+}
+.icon-btn.plus{color:var(--acc);font-weight:600;font-size:20px}
+
+.capture{display:flex;gap:8px}
+.capture input{
+  flex:1;min-width:0;min-height:46px;padding:10px 14px;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--radius);font-size:15px;
+}
+.capture input::placeholder{color:var(--mute)}
+.capture .btn{width:48px;padding:0;font-size:24px;font-weight:400}
+
+.welcome{background:var(--card);border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:var(--radius);padding:16px;display:grid;gap:10px}
+.welcome h2{font-size:16px}
+.welcome p{font-size:13px;color:var(--mute)}
+.welcome .row{display:flex;flex-wrap:wrap;gap:8px}
+
+.filters{display:grid;gap:9px}
+.search{width:100%;min-height:40px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:14px}
+.chiprow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chiprow::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;min-height:32px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--mute);font-size:13px;white-space:nowrap;
+}
+.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+.taglabel{font-size:12px;color:var(--mute)}
+
+.list{display:grid;gap:8px}
+.card{
+  display:flex;align-items:stretch;gap:6px;background:var(--card);border:1px solid var(--line);
+  border-left:3px solid var(--c,var(--stone));border-radius:var(--radius);padding:4px 6px 4px 0;
+}
+.card-main{
+  flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:10px 8px 10px 12px;
+  display:grid;gap:4px;
+}
+.card-title{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute)}
+.card-note{font-size:13px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.card .icon-btn{align-self:center;margin-right:2px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--stone));flex:none;display:inline-block}
+.badge{
+  display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;
+  font-size:11px;border:1px solid var(--line);color:var(--mute);
+}
+.badge.proceso{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 40%,var(--line))}
+.badge.lista{color:var(--mineral);border-color:color-mix(in srgb,var(--mineral) 40%,var(--line))}
+.tag{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--card-2);color:var(--mute);font-size:11px}
+.empty{text-align:center;color:var(--mute);font-size:14px;padding:30px 12px;border:1px dashed var(--line);border-radius:var(--radius)}
+
+/* Vista mapa */
+.map-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.map-tools .hint{font-size:12px;color:var(--mute)}
+.map{display:grid;gap:12px}
+.node{position:relative}
+.node.root{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--c,var(--stone));border-radius:var(--radius);padding:6px 6px 6px 4px}
+.node-row{display:flex;align-items:center;gap:4px;min-height:38px}
+.twist{
+  width:26px;height:30px;flex:none;border:0;background:transparent;color:var(--mute);
+  font-size:14px;display:inline-flex;align-items:center;justify-content:center;
+}
+.twist-sp{width:26px;flex:none}
+.node-main{
+  flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;
+  border:0;background:transparent;padding:4px 2px;
+}
+.node-title{font-weight:550;overflow-wrap:anywhere;font-size:14px}
+.node .icon-btn{width:30px;height:30px;font-size:16px}
+.kids{
+  margin-left:17px;padding-left:13px;border-left:1px solid var(--line);display:grid;gap:2px;
+}
+.kids>.node:before{
+  content:"";position:absolute;left:-13px;top:19px;width:12px;border-top:1px solid var(--line);
+}
+.rel-row{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 4px 30px}
+.rel-chip{
+  border:1px dashed var(--line);background:transparent;border-radius:999px;
+  padding:2px 9px;font-size:11px;color:var(--mute);
+}
+.rel-chip:hover,.rel-chip:focus-visible{color:var(--acc);border-color:var(--acc)}
+
+/* Vista datos */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:grid;gap:12px}
+.panel h2{font-size:16px}
+.panel p,.panel small{color:var(--mute);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--card-2);border-radius:10px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--acc)}
+.stat small{font-size:11px}
+.actions{display:grid;gap:8px}
+.actions .btn{justify-content:flex-start}
+
+/* Ficha / bottom sheet */
+.sheet-backdrop{
+  position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.62);
+  display:flex;align-items:flex-end;justify-content:center;
+}
+.sheet{
+  width:100%;max-width:700px;max-height:92dvh;display:flex;flex-direction:column;
+  background:var(--card);border:1px solid var(--line);border-bottom:0;
+  border-radius:18px 18px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.45);
+}
+.sheet-head{
+  display:flex;align-items:center;justify-content:space-between;padding:12px 16px;
+  border-bottom:1px solid var(--line);
+}
+.sheet-head strong{font-size:16px}
+.sheet-body{overflow-y:auto;padding:14px 16px calc(24px + env(safe-area-inset-bottom,0px));display:grid;gap:14px}
+.field{display:grid;gap:6px}
+.field>span,.field>label{font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.02em}
+.field input[type=text],.field textarea,.field select{
+  width:100%;background:var(--card-2);border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;font-size:15px;
+}
+.field textarea{resize:vertical;min-height:110px;line-height:1.5}
+.field input[type=text]:first-of-type{font-size:17px;font-weight:600}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{
+  width:34px;height:34px;border-radius:50%;border:2px solid transparent;
+  background:var(--c);position:relative;
+}
+.swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.rel-list{display:grid;gap:6px}
+.rel-item{
+  display:flex;align-items:center;gap:8px;background:var(--card-2);border:1px solid var(--line);
+  border-radius:8px;padding:6px 8px;font-size:13px;
+}
+.rel-item .open{flex:1;min-width:0;text-align:left;border:0;background:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rel-add{display:flex;gap:6px}
+.rel-add select,.rel-add input{flex:1;min-width:0;background:var(--card-2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px}
+.sheet-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
+.sheet-foot small{color:var(--mute);font-size:11px}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(10px);
+  z-index:80;background:var(--card-2);border:1px solid var(--line);color:var(--ink);
+  padding:9px 14px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.18s;
+  max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:360px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+    <circle cx="16" cy="16" r="15" fill="#d97757" opacity=".14"/>
+    <path d="M9 16h6m0 0V9m0 7v7m0-7h8" stroke="#d97757" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <circle cx="9" cy="16" r="3" fill="#d97757"/><circle cx="15" cy="9" r="3" fill="#629987"/>
+    <circle cx="15" cy="23" r="3" fill="#d8a24a"/><circle cx="23" cy="16" r="3" fill="#827dbd"/>
+  </svg>
+  <div class="brand"><h1>Apuntes</h1><p id="subtitle"></p></div>
+</header>
+
+<main>
+  <section id="view-ideas" class="view">
+    <div class="capture">
+      <input id="quick" type="text" placeholder="Anota una idea…" autocomplete="off" aria-label="Nueva idea rápida">
+      <button id="quick-add" class="btn primary" aria-label="Añadir idea">+</button>
+    </div>
+    <div id="welcome" class="welcome" hidden>
+      <h2>Tu espacio libre de ideas</h2>
+      <p>Escribe ideas sueltas y, cuando quieras, convértelas en un esquema conectándolas entre sí. Puedes empezar en blanco o ver un ejemplo musical.</p>
+      <div class="row">
+        <button id="btn-sample" class="btn primary sm">Ver ejemplo musical</button>
+        <button id="btn-blank" class="btn sm">Empezar en blanco</button>
+      </div>
+    </div>
+    <div class="filters">
+      <input id="search" class="search" type="search" placeholder="Buscar ideas…" aria-label="Buscar ideas">
+      <div id="status-chips" class="chiprow" role="group" aria-label="Filtrar por estado"></div>
+      <div id="tag-wrap" class="chiprow" role="group" aria-label="Filtrar por etiqueta" hidden></div>
+    </div>
+    <div id="idea-list" class="list"></div>
+  </section>
+
+  <section id="view-map" class="view" hidden>
+    <div class="map-tools">
+      <span class="hint" id="map-hint"></span>
+      <div style="display:flex;gap:6px">
+        <button id="expand-all" class="btn sm">Expandir</button>
+        <button id="collapse-all" class="btn sm">Contraer</button>
+      </div>
+    </div>
+    <div id="map-root" class="map"></div>
+  </section>
+
+  <section id="view-data" class="view" hidden>
+    <div class="panel">
+      <h2>Tus datos</h2>
+      <p>Los apuntes se guardan en este dispositivo y funcionan sin conexión. Exporta un archivo JSON para hacer una copia o llevarlos a otro celular.</p>
+      <div id="stats" class="stats"></div>
+      <div class="actions">
+        <button id="btn-export" class="btn primary">Exportar JSON</button>
+        <button id="btn-import" class="btn">Importar JSON (reemplaza todo)</button>
+        <input id="file-import" type="file" accept="application/json,.json" hidden>
+        <button id="btn-sample2" class="btn">Cargar ejemplo musical</button>
+        <button id="btn-clear" class="btn danger">Vaciar todos los apuntes</button>
+      </div>
+      <small>Al importar se reemplazan los apuntes actuales; conviene exportar antes una copia.</small>
+    </div>
+    <div class="panel">
+      <h2>Cómo usarla</h2>
+      <p><strong>Ideas</strong> es la bandeja y la lista: capturas rápido, sin decidir dónde va cada cosa.</p>
+      <p><strong>Mapa</strong> muestra las mismas ideas como esquema: cada idea puede colgar de otra («cuelga de») y además estar «relacionada con» ideas de otras ramas, sin duplicarse.</p>
+      <p><strong>Progresivo</strong>: añade nota, etiquetas, color o estado solo cuando una idea lo pida. Todo se guarda automáticamente.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="Secciones">
+  <button data-tab="ideas" role="tab" aria-selected="true">
+    <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Ideas
+  </button>
+  <button data-tab="map" role="tab" aria-selected="false">
+    <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M7 12h4l5-6M11 12l5 6"/></svg>Mapa
+  </button>
+  <button data-tab="data" role="tab" aria-selected="false">
+    <svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>Datos
+  </button>
+</nav>
+
+<div id="sheet" class="sheet-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-heading">
+    <div class="sheet-head"><strong id="sheet-heading">Idea</strong><button id="sheet-close" class="icon-btn" aria-label="Cerrar">✕</button></div>
+    <div class="sheet-body">
+      <label class="field"><span>Título</span><input id="f-title" type="text" placeholder="¿Qué idea es?" autocomplete="off"></label>
+      <label class="field"><span>Nota (opcional)</span><textarea id="f-note" placeholder="Detalles, acordes, enlaces a canciones, dudas…"></textarea></label>
+      <div class="field"><span>Color</span><div id="f-colors" class="swatches"></div></div>
+      <div class="field"><span>Estado</span><div id="f-status" class="chiprow"></div></div>
+      <label class="field"><span>Etiquetas (separadas por coma)</span><input id="f-tags" type="text" placeholder="teoría, técnica, repertorio"></label>
+      <div id="f-tag-suggest" class="chiprow"></div>
+      <label class="field"><span>Cuelga de</span><select id="f-parent"></select></label>
+      <div class="field">
+        <span>Relacionada con</span>
+        <div id="f-related" class="rel-list"></div>
+        <div class="rel-add"><select id="f-rel-select" aria-label="Elegir idea relacionada"></select><button id="f-rel-add" class="btn sm">Añadir</button></div>
+      </div>
+      <div class="field">
+        <span>Hijas</span>
+        <div id="f-children" class="rel-list"></div>
+        <div class="rel-add"><input id="f-child-title" type="text" placeholder="Nueva idea hija…"><button id="f-child-add" class="btn sm">Añadir</button></div>
+      </div>
+      <div class="sheet-foot"><small id="f-dates"></small><button id="f-delete" class="btn danger sm">Eliminar idea</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+const KEY='apuntes-v1';
+const COLORS={clay:'#d97757',mineral:'#629987',plum:'#827dbd',amber:'#d8a24a',sky:'#6ba8c9',stone:'#9a9a94'};
+const STATUSES={idea:'Idea',proceso:'En proceso',lista:'Lista'};
+const FILTERS=[['all','Todas'],['idea','Idea'],['proceso','En proceso'],['lista','Lista'],['roots','Raíces']];
+const $=(s,r=document)=>r.querySelector(s);
+const welcomeSeen=()=>{try{return !!localStorage.getItem('apuntes-welcome-seen');}catch(e){return true;}};
+const markWelcomeSeen=()=>{try{localStorage.setItem('apuntes-welcome-seen','1');}catch(e){}};
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const now=()=>Date.now();
+
+let data={version:1,ideas:{}};
+const ui={tab:'ideas',filter:'all',tag:'',query:'',editId:null,saveTimer:null,toastTimer:null};
+
+function normalize(raw){
+  const out={version:1,ideas:{}},parents={};
+  const src=raw&&raw.ideas&&typeof raw.ideas==='object'?raw.ideas:raw;
+  if(!src||typeof src!=='object')return out;
+  for(const [k,v] of Object.entries(src)){
+    if(!v||typeof v!=='object')continue;
+    const id=k;
+    out.ideas[id]={
+      id,
+      title:String(v.title||'').slice(0,300),
+      note:String(v.note||'').slice(0,20000),
+      tags:Array.isArray(v.tags)?v.tags.map(t=>String(t).trim().toLowerCase()).filter(Boolean).slice(0,20):[],
+      status:STATUSES[v.status]?v.status:'idea',
+      color:COLORS[v.color]?v.color:'clay',
+      parent:null,
+      related:Array.isArray(v.related)?v.related.filter(x=>typeof x==='string'&&x!==id):[],
+      collapsed:!!v.collapsed,
+      created:Number(v.created)||now(),
+      updated:Number(v.updated)||now()
+    };
+    parents[id]=typeof v.parent==='string'?v.parent:null;
+  }
+  for(const id of Object.keys(out.ideas)){
+    const p=parents[id];
+    if(p&&p!==id&&out.ideas[p]){
+      let cur=p,guard=0,cyclic=false;
+      while(cur&&guard++<5000){
+        if(cur===id){cyclic=true;break;}
+        cur=parents[cur]||null;
+      }
+      if(!cyclic)out.ideas[id].parent=p;
+    }
+    out.ideas[id].related=[...new Set(out.ideas[id].related.filter(x=>out.ideas[x]&&x!==id&&x!==out.ideas[id].parent))];
+  }
+  return out;
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw)data=normalize(JSON.parse(raw));
+  }catch(e){}
+}
+function save(){
+  if(Object.keys(data.ideas).length)markWelcomeSeen();
+  try{localStorage.setItem(KEY,JSON.stringify(data));}
+  catch(e){toast('No se pudo guardar: almacenamiento lleno o bloqueado');}
+}
+function loadOrInit(){load();}
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(ui.toastTimer);ui.toastTimer=setTimeout(()=>t.classList.remove('on'),2200);
+}
+function idea(id){return data.ideas[id];}
+function all(){return Object.values(data.ideas);}
+function childrenOf(id){return all().filter(x=>x.parent===id).sort((a,b)=>a.created-b.created);}
+function roots(){return all().filter(x=>!x.parent||!idea(x.parent)).sort((a,b)=>a.created-b.created);}
+function descendants(id){
+  const out=[],stack=[id],seen=new Set([id]);
+  while(stack.length){
+    const cur=stack.pop();
+    for(const c of childrenOf(cur))if(!seen.has(c.id)){seen.add(c.id);out.push(c.id);stack.push(c.id);}
+  }
+  return out;
+}
+function ancestors(id){
+  const out=[],seen=new Set([id]);let cur=idea(id)&&idea(id).parent;
+  while(cur&&idea(cur)&&!seen.has(cur)){seen.add(cur);out.push(cur);cur=idea(cur).parent;}
+  return out;
+}
+function allTags(){return [...new Set(all().flatMap(x=>x.tags))].sort((a,b)=>a.localeCompare(b,'es'));}
+function makeIdea(title,parent=null){
+  const id=uid(),t=now();
+  data.ideas[id]={id,title:String(title||'').trim().slice(0,300),note:'',tags:[],status:'idea',color:'clay',parent:parent&&idea(parent)?parent:null,related:[],collapsed:false,created:t,updated:t};
+  return id;
+}
+function linkRelated(a,b){
+  if(a===b||!idea(a)||!idea(b))return;
+  if(!idea(a).related.includes(b))idea(a).related.push(b);
+  if(!idea(b).related.includes(a))idea(b).related.push(a);
+}
+function unlinkRelated(a,b){
+  if(idea(a))idea(a).related=idea(a).related.filter(x=>x!==b);
+  if(idea(b))idea(b).related=idea(b).related.filter(x=>x!==a);
+}
+function setParent(id,parent){
+  if(!idea(id))return;
+  if(parent&&(!idea(parent)||parent===id||descendants(id).includes(parent)))return;
+  idea(id).parent=parent||null;idea(id).updated=now();save();render();
+}
+
+/* ---------- Render ---------- */
+function render(){
+  $('#welcome').hidden=!(Object.keys(data.ideas).length===0&&!welcomeSeen());
+  const ids=all().length;
+  $('#subtitle').textContent=ids?(ids+' '+(ids===1?'idea':'ideas')+' · sin conexión'):'ideas y mapas mentales';
+  $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===ui.tab)));
+  ['ideas','map','data'].forEach(v=>$('#view-'+v).hidden=v!==ui.tab);
+  if(ui.tab==='ideas')renderIdeas();
+  else if(ui.tab==='map')renderMap();
+  else renderData();
+}
+function renderIdeas(){
+  const q=ui.query.trim().toLowerCase();
+  $('#status-chips').innerHTML=FILTERS.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${ui.filter===k}">${l}</button>`).join('');
+  const tags=allTags();
+  $('#tag-wrap').hidden=!tags.length;
+  $('#tag-wrap').innerHTML=`<button class="chip" data-tag="" aria-pressed="${ui.tag===''}">Todas las etiquetas</button>`+
+    tags.map(t=>`<button class="chip" data-tag="${esc(t)}" aria-pressed="${ui.tag===t}">#${esc(t)}</button>`).join('');
+  let list=all();
+  if(ui.filter==='roots')list=list.filter(x=>!x.parent||!idea(x.parent));
+  else if(ui.filter!=='all')list=list.filter(x=>x.status===ui.filter);
+  if(ui.tag)list=list.filter(x=>x.tags.includes(ui.tag));
+  if(q)list=list.filter(x=>(x.title+' '+x.note+' '+x.tags.join(' ')).toLowerCase().includes(q));
+  list.sort((a,b)=>b.updated-a.updated);
+  $('#idea-list').innerHTML=list.length?list.map(x=>{
+    const kids=childrenOf(x.id).length;
+    const par=x.parent&&idea(x.parent)?idea(x.parent).title:'';
+    const note=x.note.trim().replace(/\s+/g,' ');
+    return `<article class="card" style="--c:${COLORS[x.color]}">
+      <button class="card-main" data-open="${x.id}">
+        <div class="card-title">${esc(x.title||'Sin título')}</div>
+        <div class="card-meta">
+          <span class="dot" style="--c:${COLORS[x.color]}"></span>
+          <span class="badge ${x.status}">${STATUSES[x.status]}</span>
+          ${kids?`<span>${kids} ${kids===1?'hija':'hijas'}</span>`:''}
+          ${par?`<span>↳ ${esc(par)}</span>`:''}
+          ${x.related.length?`<span>↔ ${x.related.length}</span>`:''}
+        </div>
+        ${note?`<div class="card-note">${esc(note)}</div>`:''}
+        ${x.tags.length?`<div>${x.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join(' ')}</div>`:''}
+      </button>
+      <button class="icon-btn plus" data-child="${x.id}" aria-label="Añadir idea hija a ${esc(x.title||'Sin título')}" title="Añadir hija">+</button>
+    </article>`;
+  }).join(''):`<div class="empty">${Object.keys(data.ideas).length?'Ninguna idea coincide con el filtro.':'Todavía no hay ideas. Escribe la primera arriba.'}</div>`;
+}
+function nodeHTML(id,isRoot){
+  const x=idea(id),kids=childrenOf(id);
+  const rels=x.related.filter(r=>idea(r));
+  const badge=x.status!=='idea'?`<span class="badge ${x.status}">${STATUSES[x.status]}</span>`:'';
+  const twist=kids.length?`<button class="twist" data-twist="${id}" aria-label="${x.collapsed?'Expandir':'Contraer'} rama">${x.collapsed?'▸':'▾'}</button>`:`<span class="twist-sp"></span>`;
+  return `<div class="node${isRoot?' root':''}" id="node-${id}" style="--c:${COLORS[x.color]}">
+    <div class="node-row">
+      ${twist}
+      <button class="node-main" data-open="${id}"><span class="dot"></span><span class="node-title">${esc(x.title||'Sin título')}</span>${badge}${kids.length?`<span class="badge">${kids.length}</span>`:''}</button>
+      <button class="icon-btn plus" data-child="${id}" aria-label="Añadir idea hija a ${esc(x.title||'Sin título')}" title="Añadir hija">+</button>
+    </div>
+    ${rels.length?`<div class="rel-row">${rels.map(r=>`<button class="rel-chip" data-open="${r}" title="Abrir idea relacionada">↔ ${esc(idea(r).title||'Sin título')}</button>`).join('')}</div>`:''}
+    ${(!x.collapsed&&kids.length)?`<div class="kids">${kids.map(k=>nodeHTML(k.id,false)).join('')}</div>`:''}
+  </div>`;
+}
+function renderMap(){
+  const rs=roots();
+  const total=all().length;
+  const hidden=all().filter(x=>x.collapsed&&childrenOf(x.id).length).length;
+  $('#map-hint').textContent=`${rs.length} ${rs.length===1?'rama':'ramas'} · ${total} ideas${hidden?' · '+hidden+' contraídas':''}`;
+  $('#map-root').innerHTML=rs.length?rs.map(r=>nodeHTML(r.id,true)).join(''):`<div class="empty">El mapa aparecerá aquí cuando añadas ideas y las conectes.</div>`;
+}
+function renderData(){
+  const links=all().reduce((n,x)=>n+x.related.length,0)/2;
+  $('#stats').innerHTML=[
+    [all().length,'ideas'],[roots().length,'ramas'],[links,'vínculos'],[allTags().length,'etiquetas']
+  ].map(([n,l])=>`<div class="stat"><b>${n}</b><small>${l}</small></div>`).join('');
+}
+
+/* ---------- Ficha ---------- */
+function openSheet(id){
+  if(!idea(id))return;
+  ui.editId=id;
+  $('#sheet').hidden=false;
+  renderSheet();
+  setTimeout(()=>$('#f-title').focus(),30);
+}
+function closeSheet(){
+  const id=ui.editId,x=id&&idea(id);
+  if(x&&!x.title.trim()&&!x.note.trim()&&!x.tags.length&&!x.related.length&&!childrenOf(id).length){
+    delete data.ideas[id];save();render();
+  }
+  ui.editId=null;
+  $('#sheet').hidden=true;
+}
+function renderSheet(){
+  const id=ui.editId,x=idea(id);if(!x)return;
+  $('#sheet-heading').textContent=x.parent?'Idea hija':'Idea';
+  $('#f-title').value=x.title;
+  $('#f-note').value=x.note;
+  $('#f-tags').value=x.tags.join(', ');
+  $('#f-colors').innerHTML=Object.entries(COLORS).map(([k,c])=>
+    `<button class="swatch" style="--c:${c}" data-color="${k}" aria-label="Color ${k}" aria-pressed="${x.color===k}"></button>`).join('');
+  $('#f-status').innerHTML=Object.entries(STATUSES).map(([k,l])=>
+    `<button class="chip" data-status="${k}" aria-pressed="${x.status===k}">${l}</button>`).join('');
+  const currentTags=allTags();
+  $('#f-tag-suggest').innerHTML=currentTags.length?`<span class="taglabel">Sugerencias:</span>`+currentTags.map(t=>
+    `<button class="chip" data-suggest="${esc(t)}">#${esc(t)}</button>`).join(''):'';
+  const banned=new Set([id,...descendants(id)]);
+  $('#f-parent').innerHTML=`<option value="">Ninguna (raíz)</option>`+all()
+    .filter(o=>!banned.has(o.id))
+    .sort((a,b)=>a.title.localeCompare(b.title,'es'))
+    .map(o=>`<option value="${o.id}"${o.id===x.parent?' selected':''}>${esc(o.title||'Sin título')}</option>`).join('');
+  $('#f-parent').value=x.parent||'';
+  $('#f-related').innerHTML=x.related.filter(r=>idea(r)).length?x.related.filter(r=>idea(r)).map(r=>
+    `<div class="rel-item"><span class="dot" style="--c:${COLORS[idea(r).color]}"></span><button class="open" data-goto="${r}">${esc(idea(r).title||'Sin título')}</button><button class="icon-btn" data-unrel="${r}" aria-label="Quitar vínculo">×</button></div>`).join(''):`<small style="color:var(--mute)">Sin vínculos laterales.</small>`;
+  const relOpts=all().filter(o=>o.id!==id&&!x.related.includes(o.id)).sort((a,b)=>a.title.localeCompare(b.title,'es'));
+  $('#f-rel-select').innerHTML=relOpts.map(o=>`<option value="${o.id}">${esc(o.title||'Sin título')}</option>`).join('');
+  $('#f-rel-add').disabled=!relOpts.length;
+  const kids=childrenOf(id);
+  $('#f-children').innerHTML=kids.length?kids.map(c=>
+    `<div class="rel-item"><span class="dot" style="--c:${COLORS[c.color]}"></span><button class="open" data-goto="${c.id}">${esc(c.title||'Sin título')}</button><button class="icon-btn" data-child="${c.id}" aria-label="Añadir hija de ${esc(c.title||'Sin título')}">+</button></div>`).join(''):`<small style="color:var(--mute)">Sin hijas todavía.</small>`;
+  const f=d=>new Date(d).toLocaleDateString('es',{day:'2-digit',month:'short',year:'numeric'});
+  $('#f-dates').textContent=`Creada ${f(x.created)} · actualizada ${f(x.updated)}`;
+}
+function touch(){if(ui.editId&&idea(ui.editId))idea(ui.editId).updated=now();}
+function scheduleRender(){
+  clearTimeout(ui.saveTimer);
+  ui.saveTimer=setTimeout(()=>{save();render();},280);
+}
+
+/* ---------- Acciones ---------- */
+function addQuick(){
+  const el=$('#quick'),t=el.value.trim();
+  if(!t){el.focus();return;}
+  const id=makeIdea(t,null);save();el.value='';render();
+  toast('Idea guardada');
+}
+function addChild(parentId){
+  const id=makeIdea('',parentId);save();render();openSheet(id);
+}
+function reveal(id){
+  if(!idea(id))return;
+  ancestors(id).forEach(a=>{idea(a).collapsed=false;});
+  ui.tab='map';save();render();
+  const el=$('#node-'+id);
+  if(el)setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),40);
+}
+function sample(){
+  const s={
+    guitarra:{title:'Mi guitarra',note:'Mapa personal de estudio. Crece a mi ritmo.',color:'clay',status:'proceso',tags:['guitarra']},
+    teoria:{title:'Teoría',note:'',color:'mineral',status:'idea',parent:'guitarra',tags:['teoría']},
+    acordes:{title:'Acordes abiertos',note:'Repasar la mano izquierda sin ceja antes de subir de traste.',color:'mineral',status:'proceso',parent:'teoria',tags:['teoría','acordes']},
+    penta:{title:'Pentatónica de E',note:'Posición 1 y 2; conectar con el mástil de la app Notas.',color:'mineral',status:'idea',parent:'teoria',tags:['teoría','improvisación'],related:['blues']},
+    tecnica:{title:'Técnica',note:'',color:'plum',status:'idea',parent:'guitarra',tags:['práctica']},
+    ceja:{title:'Ceja',note:'Dedos 1 y 2 alineados, pulgar detrás del mástil.',color:'plum',status:'proceso',parent:'tecnica',tags:['práctica']},
+    repertorio:{title:'Repertorio',note:'Canciones que quiero trabajar cuaderno a cuaderno.',color:'amber',status:'idea',parent:'guitarra',tags:['repertorio']},
+    blues:{title:'Blues en E',note:'12 compases; escuchar y marcar el cambio de acorde.',color:'amber',status:'idea',parent:'repertorio',tags:['repertorio','improvisación'],related:['penta']},
+    rutina:{title:'Rutina de práctica',note:'15 min diarios: calentar, un reto, una canción.',color:'sky',status:'lista',parent:'guitarra',tags:['práctica']},
+    retos:{title:'Retos de acordes',note:'Un reto nuevo cada sesión, sin repetir la misma progresión.',color:'sky',status:'lista',parent:'rutina',tags:['práctica','acordes'],related:['acordes']},
+    suelta:{title:'Quiero improvisar sobre blues',note:'Idea suelta: aún sin decidir dónde colgará.',color:'clay',status:'idea',tags:['improvisación'],related:['blues']}
+  };
+  const t=now();
+  for(const [id,v] of Object.entries(s)){
+    data.ideas[id]={id,title:v.title,note:v.note||'',tags:v.tags||[],status:v.status||'idea',color:v.color||'clay',parent:v.parent||null,related:v.related||[],collapsed:false,created:t+Object.keys(s).indexOf(id),updated:t+Object.keys(s).indexOf(id)};
+  }
+  save();render();toast('Ejemplo musical cargado');
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='apuntes-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Archivo exportado');
+}
+function importJSON(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    let parsed;
+    try{parsed=JSON.parse(r.result);}catch(e){toast('El archivo no es JSON válido');return;}
+    const next=normalize(parsed);
+    if(!Object.keys(next.ideas).length){toast('No se encontraron ideas en el archivo');return;}
+    if(!confirm(`Se reemplazarán tus ${all().length} ideas actuales por las ${Object.keys(next.ideas).length} del archivo. ¿Continuar?`))return;
+    data=next;save();render();toast('Apuntes importados');
+  };
+  r.readAsText(file);
+}
+
+/* ---------- Eventos ---------- */
+$('#quick-add').addEventListener('click',addQuick);
+$('#quick').addEventListener('keydown',e=>{if(e.key==='Enter')addQuick();});
+$('#search').addEventListener('input',e=>{ui.query=e.target.value;renderIdeas();});
+$('#btn-sample').addEventListener('click',sample);
+$('#btn-blank').addEventListener('click',()=>{markWelcomeSeen();render();$('#quick').focus();});
+$('#btn-sample2').addEventListener('click',()=>{if(all().length&&!confirm('Esto añadirá el ejemplo musical a tus ideas actuales. ¿Continuar?'))return;sample();});
+$('#btn-clear').addEventListener('click',()=>{if(confirm('¿Eliminar TODOS los apuntes de este dispositivo? No se puede deshacer.')){data={version:1,ideas:{}};save();render();toast('Apuntes vaciados');}});
+$('#btn-export').addEventListener('click',exportJSON);
+$('#btn-import').addEventListener('click',()=>$('#file-import').click());
+$('#file-import').addEventListener('change',e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value='';});
+$('#expand-all').addEventListener('click',()=>{all().forEach(x=>x.collapsed=false);save();render();});
+$('#collapse-all').addEventListener('click',()=>{roots().forEach(x=>{x.collapsed=true;});save();render();});
+$$('.tabs button').forEach(b=>b.addEventListener('click',()=>{ui.tab=b.dataset.tab;render();window.scrollTo({top:0});}));
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-open],[data-child],[data-filter],[data-tag],[data-twist],[data-color],[data-status],[data-suggest],[data-goto],[data-unrel]');
+  if(!t)return;
+  if(t.dataset.open){openSheet(t.dataset.open);return;}
+  if(t.dataset.child){addChild(t.dataset.child);return;}
+  if(t.dataset.filter){ui.filter=t.dataset.filter;renderIdeas();return;}
+  if(t.dataset.tag!==undefined){ui.tag=t.dataset.tag;renderIdeas();return;}
+  if(t.dataset.twist){const x=idea(t.dataset.twist);if(x){x.collapsed=!x.collapsed;save();renderMap();}return;}
+  const x=idea(ui.editId);if(!x)return;
+  if(t.dataset.color){x.color=t.dataset.color;x.updated=now();save();render();renderSheet();}
+  else if(t.dataset.status){x.status=t.dataset.status;x.updated=now();save();render();renderSheet();}
+  else if(t.dataset.suggest){
+    const tag=t.dataset.suggest;
+    if(!x.tags.includes(tag)){x.tags.push(tag);x.updated=now();$('#f-tags').value=x.tags.join(', ');save();render();renderSheet();}
+  }
+  else if(t.dataset.goto){openSheet(t.dataset.goto);}
+  else if(t.dataset.unrel){unlinkRelated(x.id,t.dataset.unrel);x.updated=now();save();render();renderSheet();}
+});
+$('#sheet-close').addEventListener('click',closeSheet);
+$('#sheet').addEventListener('click',e=>{if(e.target===$('#sheet'))closeSheet();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();});
+$('#f-title').addEventListener('input',e=>{const x=idea(ui.editId);if(!x)return;x.title=e.target.value;touch();scheduleRender();});
+$('#f-note').addEventListener('input',e=>{const x=idea(ui.editId);if(!x)return;x.note=e.target.value;touch();scheduleRender();});
+$('#f-tags').addEventListener('input',e=>{const x=idea(ui.editId);if(!x)return;x.tags=[...new Set(e.target.value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean))];touch();scheduleRender();});
+$('#f-parent').addEventListener('change',e=>setParent(ui.editId,e.target.value));
+$('#f-rel-add').addEventListener('click',()=>{
+  const r=$('#f-rel-select').value;if(!r)return;
+  linkRelated(ui.editId,r);touch();save();render();renderSheet();
+});
+$('#f-child-add').addEventListener('click',()=>{
+  const el=$('#f-child-title'),t=el.value.trim();if(!t)return;
+  const id=makeIdea(t,ui.editId);save();render();renderSheet();el.value='';el.focus();toast('Hija añadida');
+});
+$('#f-child-title').addEventListener('keydown',e=>{if(e.key==='Enter'){$('#f-child-add').click();}});
+$('#f-delete').addEventListener('click',()=>{
+  const id=ui.editId,x=idea(id);if(!x)return;
+  if(!confirm(`¿Eliminar «${x.title||'Sin título'}»? Sus hijas pasarán a colgar de «${(x.parent&&idea(x.parent)&&idea(x.parent).title)||'raíz'}» y no se borrarán.`))return;
+  const p=x.parent||null;
+  childrenOf(id).forEach(c=>{c.parent=p;});
+  all().forEach(o=>{o.related=o.related.filter(r=>r!==id);});
+  delete data.ideas[id];ui.editId=null;$('#sheet').hidden=true;save();render();toast('Idea eliminada');
+});
+
+loadOrInit();
+render();
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+})();
+</script>
+</body>
+</html>
