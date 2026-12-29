@@ -7,6 +7,7 @@ PWA instalable para capturar ideas musicales (o cualquier idea) y organizarlas p
 - **Un solo espacio con varias raíces**: capturas ideas sueltas sin decidir antes en qué libreta van.
 - **Árbol + vínculos laterales**: cada idea puede «colgar de» otra (esqueleto del mapa) y además estar «relacionada con» ideas de otras ramas sin duplicarse.
 - **Progresivo**: primero un título; cuando quieras, nota, etiquetas, color, estado (`Idea` / `En proceso` / `Lista`) y conexiones.
+- **Fecha y vistas**: cada tarjeta y cada nodo del mapa muestra abajo a la derecha la fecha de creación (`Martes 29 Dic 20:14`) y cuántas veces se ha abierto la idea, para detectar conceptos que llevas tiempo sin repasar.
 
 ## Vistas
 

@@ -110,6 +110,7 @@ main{max-width:700px;margin:0 auto;padding:14px 14px 28px;display:grid;gap:14px}
 .card-title{font-weight:600;font-size:15px;overflow-wrap:anywhere}
 .card-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute)}
 .card-note{font-size:13px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.meta-foot{justify-self:end;width:100%;text-align:right;font-size:11px;color:var(--mute);opacity:.8;margin-top:2px;white-space:nowrap}
 .card .icon-btn{align-self:center;margin-right:2px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--stone));flex:none;display:inline-block}
 .badge{
@@ -134,9 +135,11 @@ main{max-width:700px;margin:0 auto;padding:14px 14px 28px;display:grid;gap:14px}
 }
 .twist-sp{width:26px;flex:none}
 .node-main{
-  flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;
+  flex:1;min-width:0;display:flex;align-items:flex-start;gap:8px;text-align:left;
   border:0;background:transparent;padding:4px 2px;
 }
+.node-text{display:grid;gap:1px;min-width:0;width:100%}
+.node-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .node-title{font-weight:550;overflow-wrap:anywhere;font-size:14px}
 .node .icon-btn{width:30px;height:30px;font-size:16px}
 .kids{
@@ -336,6 +339,13 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const now=()=>Date.now();
+const DIAS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+function fmtDate(ms){
+  const d=new Date(ms);
+  return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+const footHTML=x=>`<div class="meta-foot">${fmtDate(x.created)} · <span title="Veces abierta">${x.views||0}</span></div>`;
 
 let data={version:1,ideas:{}};
 const ui={tab:'ideas',filter:'all',tag:'',query:'',editId:null,saveTimer:null,toastTimer:null};
@@ -357,6 +367,7 @@ function normalize(raw){
       parent:null,
       related:Array.isArray(v.related)?v.related.filter(x=>typeof x==='string'&&x!==id):[],
       collapsed:!!v.collapsed,
+      views:Number(v.views)||0,
       created:Number(v.created)||now(),
       updated:Number(v.updated)||now()
     };
@@ -412,7 +423,7 @@ function ancestors(id){
 function allTags(){return [...new Set(all().flatMap(x=>x.tags))].sort((a,b)=>a.localeCompare(b,'es'));}
 function makeIdea(title,parent=null){
   const id=uid(),t=now();
-  data.ideas[id]={id,title:String(title||'').trim().slice(0,300),note:'',tags:[],status:'idea',color:'clay',parent:parent&&idea(parent)?parent:null,related:[],collapsed:false,created:t,updated:t};
+  data.ideas[id]={id,title:String(title||'').trim().slice(0,300),note:'',tags:[],status:'idea',color:'clay',parent:parent&&idea(parent)?parent:null,related:[],collapsed:false,views:0,created:t,updated:t};
   return id;
 }
 function linkRelated(a,b){
@@ -470,6 +481,7 @@ function renderIdeas(){
         </div>
         ${note?`<div class="card-note">${esc(note)}</div>`:''}
         ${x.tags.length?`<div>${x.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join(' ')}</div>`:''}
+        ${footHTML(x)}
       </button>
       <button class="icon-btn plus" data-child="${x.id}" aria-label="Añadir idea hija a ${esc(x.title||'Sin título')}" title="Añadir hija">+</button>
     </article>`;
@@ -483,7 +495,7 @@ function nodeHTML(id,isRoot){
   return `<div class="node${isRoot?' root':''}" id="node-${id}" style="--c:${COLORS[x.color]}">
     <div class="node-row">
       ${twist}
-      <button class="node-main" data-open="${id}"><span class="dot"></span><span class="node-title">${esc(x.title||'Sin título')}</span>${badge}${kids.length?`<span class="badge">${kids.length}</span>`:''}</button>
+      <button class="node-main" data-open="${id}"><span class="dot"></span><span class="node-text"><span class="node-line"><span class="node-title">${esc(x.title||'Sin título')}</span>${badge}${kids.length?`<span class="badge">${kids.length}</span>`:''}</span>${footHTML(x)}</span></button>
       <button class="icon-btn plus" data-child="${id}" aria-label="Añadir idea hija a ${esc(x.title||'Sin título')}" title="Añadir hija">+</button>
     </div>
     ${rels.length?`<div class="rel-row">${rels.map(r=>`<button class="rel-chip" data-open="${r}" title="Abrir idea relacionada">↔ ${esc(idea(r).title||'Sin título')}</button>`).join('')}</div>`:''}
@@ -506,7 +518,9 @@ function renderData(){
 
 /* ---------- Ficha ---------- */
 function openSheet(id){
-  if(!idea(id))return;
+  const x=idea(id);
+  if(!x)return;
+  if(id!==ui.editId&&x.title.trim()){x.views=(x.views||0)+1;save();render();}
   ui.editId=id;
   $('#sheet').hidden=false;
   renderSheet();
@@ -589,7 +603,7 @@ function sample(){
   };
   const t=now();
   for(const [id,v] of Object.entries(s)){
-    data.ideas[id]={id,title:v.title,note:v.note||'',tags:v.tags||[],status:v.status||'idea',color:v.color||'clay',parent:v.parent||null,related:v.related||[],collapsed:false,created:t+Object.keys(s).indexOf(id),updated:t+Object.keys(s).indexOf(id)};
+    data.ideas[id]={id,title:v.title,note:v.note||'',tags:v.tags||[],status:v.status||'idea',color:v.color||'clay',parent:v.parent||null,related:v.related||[],collapsed:false,views:0,created:t+Object.keys(s).indexOf(id),updated:t+Object.keys(s).indexOf(id)};
   }
   save();render();toast('Ejemplo musical cargado');
 }

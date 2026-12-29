@@ -1,5 +1,5 @@
 // Sube el número de versión cuando cambies archivos
-const CACHE_NAME = 'apuntes-v1';
+const CACHE_NAME = 'apuntes-v2';
 const PRECACHE = [
   './',
   './index.html',
