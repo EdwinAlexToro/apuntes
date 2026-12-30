@@ -1,5 +1,5 @@
 // Sube el número de versión cuando cambies archivos
-const CACHE_NAME = 'apuntes-v6';
+const CACHE_NAME = 'apuntes-v7';
 const PRECACHE = [
   './',
   './index.html',
@@ -32,22 +32,23 @@ self.addEventListener('fetch', (event) => {
 
   // Navegación: primero caché para abrir al instante; actualiza en segundo plano
   if (event.request.mode === 'navigate') {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match('./index.html') || await cache.match(event.request);
-      const network = fetch(event.request).then((response) => {
-        if (response && response.ok) {
-          cache.put('./index.html', response.clone());
-          cache.put(event.request, response.clone());
-        }
-        return response;
-      }).catch(() => null);
-      if (cached) {
-        event.waitUntil(network);
-        return cached;
+    const cachePromise = caches.open(CACHE_NAME);
+    const network = fetch(event.request).then((response) => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        cachePromise.then((cache) => Promise.all([
+          cache.put('./index.html', copy.clone()),
+          cache.put(event.request, copy.clone())
+        ])).catch(() => {});
       }
-      const response = await network;
-      return response || cache.match('./index.html');
+      return response;
+    }).catch(() => null);
+    event.waitUntil(network);
+    event.respondWith((async () => {
+      const cache = await cachePromise;
+      const cached = await cache.match('./index.html') || await cache.match(event.request);
+      if (cached) return cached;
+      return (await network) || cache.match('./index.html');
     })());
     return;
   }
